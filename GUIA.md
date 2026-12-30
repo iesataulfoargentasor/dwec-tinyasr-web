@@ -3,6 +3,9 @@
 Esta guía explica cómo se ha construido la aplicación de este repositorio.
 Está pensada para el módulo **DWEC (Desarrollo Web en Entorno Cliente)**.
 
+El manual publicado, con itinerario, comprobaciones y ejercicios, está en
+[GitHub Pages](https://iesataulfoargentasor.github.io/dwec-tinyasr-web/).
+
 El objetivo no es entrenar un modelo. El objetivo es **integrar un modelo ya entrenado**
 en una página web, usando solo APIs del navegador.
 

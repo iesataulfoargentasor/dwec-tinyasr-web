@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manual · Dictado con TinyASR en el navegador</title>
+  <meta name="description" content="Manual de DWEC para estudiar cómo se integra un modelo de reconocimiento de voz en una página web, sin enviar el audio a un servidor.">
+  <link rel="stylesheet" href="assets/manual.css">
+</head>
+<body>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+
+  <header class="barra">
+    <div class="barra-inner">
+      <button id="menu" type="button" aria-expanded="false" aria-controls="itinerario">Índice</button>
+      <a class="marca" href="#inicio">TinyASR · Manual DWEC</a>
+      <span class="centro">IES Ataúlfo Argenta</span>
+      <nav>
+        <a href="https://github.com/iesataulfoargentasor/dwec-tinyasr-web">Repositorio</a>
+        <a href="https://github.com/iesataulfoargentasor/dwec-tinyasr-web/blob/main/GUIA.md">Guía breve</a>
+      </nav>
+    </div>
+  </header>
+
+  <div id="velo"></div>
+
+  <div class="layout">
+    <aside id="itinerario">
+      <p class="eyebrow">Itinerario</p>
+      <div class="progreso">
+        <span>Progreso</span>
+        <b id="cuenta"></b>
+      </div>
+      <progress id="barra-progreso" max="15" value="0"></progress>
+      <small id="estado-progreso">0 de 15 capítulos marcados</small>
+      <nav>
+        <a href="#inicio"><span>0</span> Para qué sirve este manual</a>
+        <a href="#c1"><span>1</span> Dónde se ejecuta el modelo</a>
+        <a href="#c2"><span>2</span> Las piezas del proyecto</a>
+        <a href="#c3"><span>3</span> Estructura de carpetas</a>
+        <a href="#c4"><span>4</span> La página HTML</a>
+        <a href="#c5"><span>5</span> El servidor local</a>
+        <a href="#c6"><span>6</span> Cargar WebAssembly</a>
+        <a href="#c7"><span>7</span> Memoria entre JS y WASM</a>
+        <a href="#c8"><span>8</span> Descargar y descomprimir</a>
+        <a href="#c9"><span>9</span> Audio a 16 kHz</a>
+        <a href="#c10"><span>10</span> Dictado en vivo</a>
+        <a href="#c11"><span>11</span> Transcribir un archivo</a>
+        <a href="#c12"><span>12</span> Pintar el texto</a>
+        <a href="#c13"><span>13</span> Cambiar de idioma</a>
+        <a href="#c14"><span>14</span> APIs de DWEC</a>
+        <a href="#c15"><span>15</span> Práctica y ejercicios</a>
+      </nav>
+      <button id="reiniciar" type="button">Borrar el progreso de este navegador</button>
+    </aside>
+
+    <main id="contenido">
+      <article class="capitulo portada" id="inicio">
+        <p class="eyebrow">Desarrollo Web en Entorno Cliente</p>
+        <h1>Cómo se ha creado esta aplicación de dictado</h1>
+        <p class="entrada">
+          Este manual explica, paso a paso, una página web que transcribe voz
+          en el propio navegador. El objetivo es aprender a integrar un modelo
+          ya entrenado usando APIs del cliente.
+        </p>
+        <p>
+          No vas a entrenar una red neuronal. Vas a cargar un motor compilado
+          a WebAssembly, preparar el audio y pintar el texto en el DOM.
+          El audio no sale del equipo.
+        </p>
+        <div class="botones">
+          <a class="btn principal" href="#c1">Empezar el itinerario</a>
+          <a class="btn" href="https://github.com/iesataulfoargentasor/dwec-tinyasr-web">Ver el código</a>
+        </div>
+      </article>
+
+      <article class="capitulo" id="c1">
+        <p class="eyebrow">Capítulo 1</p>
+        <h2>Dónde se ejecuta el modelo</h2>
+        <p>
+          En muchas aplicaciones web el micrófono se envía a un servidor,
+          el servidor llama a un modelo y la página recibe el texto.
+          Aquí el recorrido es más corto: el modelo llega al navegador
+          y se queda allí.
+        </p>
+        <div class="flujo" aria-label="Flujo de la aplicación">
+          <div><b>1. Audio</b><small>Micrófono o archivo</small></div>
+          <div><b>2. 16 kHz</b><small>Mono, float</small></div>
+          <div><b>3. WASM</b><small>Motor TinyASR</small></div>
+          <div><b>4. JSON</b><small>Palabras y tiempos</small></div>
+          <div><b>5. DOM</b><small>Texto en la página</small></div>
+        </div>
+        <p>
+          TinyASR es un reconocedor de voz pensado para ejecutarse en el
+          dispositivo. En esta práctica usamos su motor compilado a
+          WebAssembly y unos modelos cuantizados. El navegador descarga
+          esos archivos una vez. Después, cada bloque de audio se procesa
+          en local.
+        </p>
+        <div class="nota">
+          <strong>Idea clave.</strong>
+          Integrar un modelo en el cliente significa descargar el motor y
+          los pesos, preparar los datos como el modelo espera y leer su
+          respuesta. El resto de la página sigue siendo HTML, CSS y JavaScript.
+        </div>
+        <div class="quiz" data-respuesta="b">
+          <h3>Comprueba que lo has entendido</h3>
+          <p>Cuando hablas al micrófono, ¿dónde se calcula la transcripción?</p>
+          <button type="button" data-opcion="a">En un servidor de Hugging Face</button>
+          <button type="button" data-opcion="b">En el navegador, con el motor WebAssembly</button>
+          <button type="button" data-opcion="c">En el servidor Python de la práctica</button>
+          <p class="solucion">El servidor Python solo entrega los archivos. El reconocimiento ocurre en el navegador.</p>
+        </div>
+        <label class="completo"><input type="checkbox" data-capitulo="c1"> He comprendido este capítulo</label>
+        <div class="nav-capitulo">
+          <a href="#inicio">Anterior</a>
+          <a href="#c2">Siguiente</a>
+        </div>
+      </article>
+
+      <article class="capitulo" id="c2">
+        <p class="eyebrow">Capítulo 2</p>
+        <h2>Las piezas del proyecto</h2>
+        <p>TinyASR no es un único archivo. En el cliente intervienen cuatro tipos de pieza:</p>
+        <table>
+          <thead>
+            <tr><th>Pieza</th><th>Archivo</th><th>Para qué sirve</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Motor</td><td><code>vendor/tinyasr.wasm</code></td><td>Ejecuta el reconocimiento</td></tr>
+            <tr><td>Detector de voz</td><td><code>models/silero_vad.onnx.gz</code></td><td>Distingue habla y silencio</td></tr>
+            <tr><td>Modelo de idioma</td><td><code>models/*.tzf.gz</code></td><td>Pesos del reconocedor</td></tr>
+            <tr><td>Página</td><td>HTML, CSS y JavaScript</td><td>Interfaz y APIs del navegador</td></tr>
+          </tbody>
+        </table>
+        <p>
+          El detector de voz se llama VAD (<em>voice activity detection</em>).
+          Ayuda al motor a saber cuándo hay habla. Los modelos de idioma
+          llegan comprimidos en gzip. El JavaScript los descomprime antes
+          de cargarlos.
+        </p>
+        <p>
+          El francés no está en el mismo pack que el español. Por eso el
+          repositorio incluye dos archivos <code>.tzf.gz</code>.
+        </p>
+        <table>
+          <thead>
+            <tr><th>Idioma</th><th>Pack</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Español, inglés, italiano, portugués</td><td><code>en-es-it-pt.tzf.gz</code></td></tr>
+            <tr><td>Francés</td><td><code>fr-de.tzf.gz</code></td></tr>
+          </tbody>
+        </table>
+        <div class="quiz" data-respuesta="c">
+          <h3>Comprueba que lo has entendido</h3>
+          <p>¿Qué archivo ejecuta el reconocimiento dentro del navegador?</p>
+          <button type="button" data-opcion="a"><code>index.html</code></button>
+          <button type="button" data-opcion="b"><code>servidor.py</code></button>
+          <button type="button" data-opcion="c"><code>vendor/tinyasr.wasm</code></button>
+          <p class="solucion">El HTML muestra la interfaz. El motor de inferencia es el módulo WebAssembly.</p>
+        </div>
+        <label class="completo"><input type="checkbox" data-capitulo="c2"> He comprendido este capítulo</label>
+        <div class="nav-capitulo">
+          <a href="#c1">Anterior</a>
+          <a href="#c3">Siguiente</a>
+        </div>
+      </article>
+
+      <article class="capitulo" id="c3">
+        <p class="eyebrow">Capítulo 3</p>
+        <h2>Estructura de carpetas</h2>
+        <p>El proyecto separa la interfaz, el audio, el puente con el motor y los archivos binarios:</p>
+        <div class="codigo">
+          <header><span>Carpetas del repositorio</span><button type="button">Copiar</button></header>
+          <pre><code>dwec-tinyasr-web/
+  index.html
+  servidor.py
+  css/estilos.css
+  js/tinyasr.js
+  js/audio.js
+  js/app.js
+  vendor/tinyasr.wasm
+  models/silero_vad.onnx.gz
+  models/en-es-it-pt.tzf.gz
+  models/fr-de.tzf.gz
+  muestra-es.wav
+  muestra-fr.mp3</code></pre>
+        </div>
+        <ul>
+          <li><code>index.html</code>: estructura y controles</li>
+          <li><code>css/estilos.css</code>: presentación</li>
+          <li><code>js/audio.js</code>: micrófono, archivos y remuestreo</li>
+          <li><code>js/tinyasr.js</code>: carga del <code>.wasm</code> y llamadas al motor</li>
+          <li><code>js/app.js</code>: botones, estado y pintado del texto</li>
+        </ul>
+        <p>
+          Esta separación permite estudiar cada archivo por separado.
+          <code>app.js</code> no reserva memoria de WebAssembly.
+          <code>tinyasr.js</code> no pinta el DOM.
+        </p>
+        <div class="nota">
+          En este repositorio el motor y los modelos ya vienen incluidos,
+          para poder trabajar en clase. Si partes de cero, el motor está en
+          <a href="https://github.com/dkaraush/tinyasr">dkaraush/tinyasr</a>
+          y los modelos en
+          <a href="https://huggingface.co/TelegramMessenger/TinyASR">Hugging Face</a>.
+        </div>
+        <div class="quiz" data-respuesta="a">
+          <h3>Comprueba que lo has entendido</h3>
+          <p>¿Qué archivo debe encargarse de <code>getUserMedia</code> y del remuestreo?</p>
+          <button type="button" data-opcion="a"><code>js/audio.js</code></button>
+          <button type="button" data-opcion="b"><code>js/app.js</code></button>
+          <button type="button" data-opcion="c"><code>css/estilos.css</code></button>
+          <p class="solucion">El audio se prepara en <code>audio.js</code>. La página solo pide bloques o muestras ya convertidas.</p>
+        </div>
+        <label class="completo"><input type="checkbox" data-capitulo="c3"> He comprendido este capítulo</label>
+        <div class="nav-capitulo">
+          <a href="#c2">Anterior</a>
+          <a href="#c4">Siguiente</a>
+        </div>
+      </article>
+
+      <article class="capitulo" id="c4">
+        <p class="eyebrow">Capítulo 4</p>
+        <h2>La página HTML</h2>
+        <p>La interfaz es deliberadamente pequeña. Necesita:</p>
+        <ul>
+          <li>un <code>&lt;select&gt;</code> de idioma</li>
+          <li>un botón <strong>Grabar</strong></li>
+          <li>un <code>&lt;input type="file"&gt;</code> para elegir un audio</li>
+          <li>un botón <strong>Limpiar</strong></li>
+          <li>un párrafo de estado</li>
+          <li>un bloque donde aparecerá la transcripción</li>
+        </ul>
+        <p>
+          Los controles empiezan desactivados. Solo se activan cuando el
+          modelo está cargado. Así el alumnado ve que la página tiene un
+          estado: cargando, lista, escuchando o transcribiendo.
+        </p>
+        <div class="codigo">
+          <header><span>index.html · scripts al final del body</span><button type="button">Copiar</button></header>
+          <pre><code>&lt;script src="js/tinyasr.js"&gt;&lt;/script&gt;
+&lt;script src="js/audio.js"&gt;&lt;/script&gt;
+&lt;script src="js/app.js"&gt;&lt;/script&gt;</code></pre>
+        </div>
+        <p>
+          El orden importa. <code>app.js</code> usa las funciones de los
+          otros dos archivos, así que debe ir el último. Cada script crea
+          un objeto global: <code>TinyASR</code> y <code>AudioCliente</code>.
+        </p>
+        <div class="aviso">
+          No abras <code>index.html</code> con doble clic.
+          <code>fetch()</code> y el micrófono necesitan un origen HTTP,
+          por ejemplo <code>http://127.0.0.1:8080</code>.
+        </div>
+        <div class="quiz" data-respuesta="b">
+          <h3>Comprueba que lo has entendido</h3>
+          <p>¿Por qué <code>app.js</code> se carga el último?</p>
+          <button type="button" data-opcion="a">Porque el CSS tiene que aplicarse antes</button>
+          <button type="button" data-opcion="b">Porque usa <code>TinyASR</code> y <code>AudioCliente</code></button>
+          <button type="button" data-opcion="c">Porque WebAssembly solo funciona al final de la página</button>
+          <p class="solucion">Los scripts clásicos se ejecutan en orden. El último puede usar lo que ya han creado los anteriores.</p>
+        </div>
+        <label class="completo"><input type="checkbox" data-capitulo="c4"> He comprendido este capítulo</label>
+        <div class="nav-capitulo">
+          <a href="#c3">Anterior</a>
+          <a href="#c5">Siguiente</a>
+        </div>
+      </article>
+
+      <article class="capitulo" id="c5">
+        <p class="eyebrow">Capítulo 5</p>
+        <h2>El servidor local</h2>
+        <p>
+          <code>fetch()</code> no puede leer archivos locales con
+          <code>file://</code>. Además, <code>getUserMedia()</code> solo
+          funciona en <code>localhost</code> o en HTTPS.
+        </p>
+        <p>Este proyecto incluye un servidor mínimo en Python:</p>
+        <div class="codigo">
+          <header><span>Terminal</span><button type="button">Copiar</button></header>
+          <pre><code>python servidor.py</code></pre>
+        </div>
+        <p>Después abre <code>http://127.0.0.1:8080</code>.</p>
+        <div class="codigo">
+          <header><span>servidor.py · tipo MIME de WebAssembly</span><button type="button">Copiar</button></header>
+          <pre><code>extensions_map = {
+    **SimpleHTTPRequestHandler.extensions_map,
+    ".wasm": "application/wasm",
+    ".js": "text/javascript",
+    ".gz": "application/gzip",
+}</code></pre>
+        </div>
+        <p>
+          Algunos navegadores exigen <code>application/wasm</code> para
+          <code>WebAssembly.instantiateStreaming</code>. El servidor declara
+          ese tipo. Si fallara, el JavaScript tiene un plan B: descargar el
+          <code>.wasm</code> como <code>ArrayBuffer</code> e instanciarlo
+          a mano.
+        </p>
+        <div class="quiz" data-respuesta="a">
+          <h3>Comprueba que lo has entendido</h3>
+          <p>¿Qué hace el servidor Python durante el dictado?</p>
+          <button type="button" data-opcion="a">Nada: el reconocimiento ya ocurre en el navegador</button>
+          <button type="button" data-opcion="b">Recibe el audio y devuelve el texto</button>
+          <button type="button" data-opcion="c">Ejecuta TinyASR en el puerto 8080</button>
+          <p class="solucion">El servidor solo entrega HTML, JS, WASM y modelos. No transcribe.</p>
+        </div>
+        <label class="completo"><input type="checkbox" data-capitulo="c5"> He comprendido este capítulo</label>
+        <div class="nav-capitulo">
+          <a href="#c4">Anterior</a>
+          <a href="#c6">Siguiente</a>
+        </div>
+      </article>
+
+      <article class="capitulo" id="c6">
+        <p class="eyebrow">Capítulo 6</p>
+        <h2>Cargar WebAssembly</h2>
+        <p>
+          <code>js/tinyasr.js</code> es el puente entre JavaScript y el motor.
+          Primero se instancia el módulo:
+        </p>
+        <div class="codigo">
+          <header><span>js/tinyasr.js · instanciar el motor</span><button type="button">Copiar</button></header>
+          <pre><code>const { instance } = await WebAssembly.instantiateStreaming(
+  fetch("vendor/tinyasr.wasm"),
+  {
+    env: {
+      now: () =&gt; performance.now() / 1000,
+    },
+  }
+);
+const wasm = instance.exports;</code></pre>
+        </div>
+        <p>
+          El motor pide una función <code>now</code> porque necesita un reloj.
+          En el navegador ese reloj es <code>performance.now()</code>,
+          convertido a segundos.
+        </p>
+        <p>A partir de aquí, JavaScript llama a funciones exportadas por el motor:</p>
+        <ul>
+          <li><code>tinyasr_alloc</code> / <code>tinyasr_dealloc</code></li>
+          <li><code>tinyasr_load</code></li>
+          <li><code>tinyasr_session_new</code> / <code>tinyasr_session_push</code> / <code>tinyasr_session_finish</code></li>
+          <li><code>tinyasr_file_new</code> / <code>tinyasr_file_push</code> / <code>tinyasr_file_next</code></li>
+        </ul>
+        <div class="nota">
+          WebAssembly no sustituye a JavaScript. JavaScript sigue
+          encargándose de la red, el audio y el DOM. El módulo WASM hace
+          el cálculo intensivo del reconocimiento.
+        </div>
+        <div class="quiz" data-respuesta="c">
+          <h3>Comprueba que lo has entendido</h3>
+          <p>¿Para qué se pasa la función <code>now</code> al instanciar el módulo?</p>
+          <button type="button" data-opcion="a">Para mostrar la hora en la página</button>
+          <button type="button" data-opcion="b">Para medir el tiempo de descarga del modelo</button>
+          <button type="button" data-opcion="c">Porque el motor necesita un reloj y se lo pide al navegador</button>
+          <p class="solucion">El WASM no tiene un reloj propio. Importa <code>env.now</code> y JavaScript se lo proporciona.</p>
+        </div>
+        <label class="completo"><input type="checkbox" data-capitulo="c6"> He comprendido este capítulo</label>
+        <div class="nav-capitulo">
+          <a href="#c5">Anterior</a>
+          <a href="#c7">Siguiente</a>
+        </div>
+      </article>
+
+      <article class="capitulo" id="c7">
+        <p class="eyebrow">Capítulo 7</p>
+        <h2>Pasar datos entre JavaScript y WebAssembly</h2>
+        <p>
+          El motor está escrito en Rust y exporta una API de C. No entiende
+          arrays ni textos de JavaScript. Solo ve números: punteros y tamaños.
+        </p>
+        <p>Para enviarle bytes hay que:</p>
+        <ol>
+          <li>Reservar memoria dentro del módulo con <code>tinyasr_alloc</code>.</li>
+          <li>Copiar los bytes a <code>wasm.memory</code>.</li>
+          <li>Llamar a la función del motor con el puntero y el tamaño.</li>
+          <li>Liberar la memoria con <code>tinyasr_dealloc</code>.</li>
+        </ol>
+        <div class="codigo">
+          <header><span>js/tinyasr.js · reservar un texto</span><button type="button">Copiar</button></header>
+          <pre><code>function reservarTexto(texto) {
+  const bytes = new TextEncoder().encode(texto + "\0");
+  const puntero = wasm.tinyasr_alloc(bytes.length);
+  new Uint8Array(wasm.memory.buffer).set(bytes, puntero);
+  return [puntero, bytes.length];
+}</code></pre>
+        </div>
+        <p>
+          El <code>"\0"</code> final es obligatorio: en C las cadenas
+          terminan en cero. El idioma se envía así, como <code>"es"</code>
+          o <code>"fr"</code>.
+        </p>
+        <p>
+          Para leer una respuesta, el motor devuelve otro puntero.
+          JavaScript recorre la memoria hasta encontrar el byte <code>0</code>
+          y decodifica el UTF-8. Esa respuesta es un JSON.
+        </p>
+        <div class="codigo">
+          <header><span>js/tinyasr.js · leer un texto desde la memoria</span><button type="button">Copiar</button></header>
+          <pre><code>function leerTexto(puntero) {
+  if (!puntero) return null;
+  const mem = new Uint8Array(wasm.memory.buffer);
+  let fin = puntero;
+  while (mem[fin]) fin += 1;
+  return new TextDecoder().decode(mem.slice(puntero, fin));
+}</code></pre>
+        </div>
+        <p>
+          El audio se copia de forma parecida, pero como
+          <code>Float32Array</code>: cada muestra ocupa 4 bytes.
+        </p>
+        <div class="quiz" data-respuesta="b">
+          <h3>Comprueba que lo has entendido</h3>
+          <p>¿Por qué JavaScript no puede pasar un <code>Float32Array</code> directamente a <code>tinyasr_session_push</code>?</p>
+          <button type="button" data-opcion="a">Porque el audio tiene que ir en JSON</button>
+          <button type="button" data-opcion="b">Porque el motor solo recibe punteros a su propia memoria</button>
+          <button type="button" data-opcion="c">Porque WebAssembly no admite números decimales</button>
+          <p class="solucion">Hay que copiar las muestras a <code>wasm.memory</code> y pasar el puntero.</p>
+        </div>
+        <label class="completo"><input type="checkbox" data-capitulo="c7"> He comprendido este capítulo</label>
+        <div class="nav-capitulo">
+          <a href="#c6">Anterior</a>
+          <a href="#c8">Siguiente</a>
+        </div>
+      </article>
+
+      <article class="capitulo" id="c8">
+        <p class="eyebrow">Capítulo 8</p>
+        <h2>Descargar y descomprimir los modelos</h2>
+        <p>Los modelos se piden con <code>fetch()</code>:</p>
+        <div class="codigo">
+          <header><span>Descarga del pack</span><button type="button">Copiar</button></header>
+          <pre><code>const respuesta = await fetch("models/en-es-it-pt.tzf.gz");
+const comprimido = await respuesta.arrayBuffer();</code></pre>
+        </div>
+        <p>Como vienen en gzip, se descomprimen con una API del navegador:</p>
+        <div class="codigo">
+          <header><span>js/tinyasr.js · gunzip en el cliente</span><button type="button">Copiar</button></header>
+          <pre><code>const flujo = new Blob([buffer])
+  .stream()
+  .pipeThrough(new DecompressionStream("gzip"));
+const plano = await new Response(flujo).arrayBuffer();</code></pre>
+        </div>
+        <p>Después se cargan en el motor junto con el detector de voz:</p>
+        <div class="codigo">
+          <header><span>Carga en TinyASR</span><button type="button">Copiar</button></header>
+          <pre><code>modelo = wasm.tinyasr_load(asrPtr, asrLen, vadPtr, vadLen, errorPtr, 256);</code></pre>
+        </div>
+        <p>
+          Si la carga falla, <code>tinyasr_load</code> devuelve <code>0</code>
+          y el motivo queda en el buffer de error. El JavaScript lee ese
+          texto y lo muestra en el párrafo de estado.
+        </p>
+        <p>
+          En esta aplicación el pack de español se carga al arrancar.
+          El de francés se carga solo cuando eliges ese idioma, y se guarda
+          en memoria para no volver a descargarlo.
+        </p>
+        <div class="aviso">
+          Cada pack ocupa unos 32 MB. La primera carga puede tardar.
+          Observa el mensaje de estado: forma parte de la experiencia
+          de una aplicación que descarga un modelo al cliente.
+        </div>
+        <div class="quiz" data-respuesta="a">
+          <h3>Comprueba que lo has entendido</h3>
+          <p>¿Quién descomprime el archivo <code>.gz</code>?</p>
+          <button type="button" data-opcion="a">El navegador, con <code>DecompressionStream</code></button>
+          <button type="button" data-opcion="b">El servidor Python, antes de enviarlo</button>
+          <button type="button" data-opcion="c">El sistema operativo, al clonar el repositorio</button>
+          <p class="solucion">El archivo viaja comprimido. El JavaScript lo descomprime en memoria.</p>
+        </div>
+        <label class="completo"><input type="checkbox" data-capitulo="c8"> He comprendido este capítulo</label>
+        <div class="nav-capitulo">
+          <a href="#c7">Anterior</a>
+          <a href="#c9">Siguiente</a>
+        </div>
+      </article>
+
+      <article class="capitulo" id="c9">
+        <p class="eyebrow">Capítulo 9</p>
+        <h2>Preparar el audio a 16 kHz</h2>
+        <p>TinyASR espera:</p>
+        <ul>
+          <li>un solo canal (mono)</li>
+          <li>16 000 muestras por segundo</li>
+          <li>valores <code>float</code> entre <code>-1</code> y <code>1</code></li>
+        </ul>
+        <p>
+          El micrófono y los archivos suelen venir a 44 100 o 48 000 Hz.
+          Hay que convertirlos. Eso ocurre en <code>js/audio.js</code>.
+        </p>
+        <h3>Archivo de audio</h3>
+        <ol>
+          <li><code>decodeAudioData()</code> lee el WAV, MP3 u otro formato del navegador.</li>
+          <li><code>OfflineAudioContext</code> lo renderiza a 16 kHz y un solo canal.</li>
+          <li><code>getChannelData(0)</code> entrega las muestras.</li>
+        </ol>
+        <div class="codigo">
+          <header><span>js/audio.js · archivo a 16 kHz</span><button type="button">Copiar</button></header>
+          <pre><code>const offline = new OfflineAudioContext(
+  1,
+  Math.ceil(original.duration * 16000),
+  16000
+);
+const fuente = offline.createBufferSource();
+fuente.buffer = original;
+fuente.connect(offline.destination);
+fuente.start();
+const render = await offline.startRendering();
+return render.getChannelData(0).slice();</code></pre>
+        </div>
+        <h3>Micrófono</h3>
+        <ol>
+          <li><code>navigator.mediaDevices.getUserMedia({ audio: true })</code> pide permiso.</li>
+          <li><code>AudioContext</code> abre el flujo de audio.</li>
+          <li>Un <code>AudioWorklet</code> remuestrea a 16 kHz y entrega bloques de 40 ms.</li>
+        </ol>
+        <p>
+          Se usa <code>AudioWorklet</code> porque el remuestreo ocurre en el
+          hilo de audio. El hilo de la interfaz puede seguir pintando el texto.
+        </p>
+        <p>
+          El modelo se entrenó con audio relativamente limpio, así que en
+          esta demo se desactivan la cancelación de eco, la reducción de
+          ruido y el control automático de ganancia.
+        </p>
+        <div class="quiz" data-respuesta="c">
+          <h3>Comprueba que lo has entendido</h3>
+          <p>¿Por qué hay que remuestrear el audio?</p>
+          <button type="button" data-opcion="a">Porque el DOM solo pinta audio a 16 kHz</button>
+          <button type="button" data-opcion="b">Porque GitHub Pages no acepta 48 kHz</button>
+          <button type="button" data-opcion="c">Porque el modelo espera 16 000 muestras por segundo</button>
+          <p class="solucion">Si envías otra frecuencia, el motor interpreta mal la duración y el contenido del habla.</p>
+        </div>
+        <label class="completo"><input type="checkbox" data-capitulo="c9"> He comprendido este capítulo</label>
+        <div class="nav-capitulo">
+          <a href="#c8">Anterior</a>
+          <a href="#c10">Siguiente</a>
+        </div>
+      </article>
+
+      <article class="capitulo" id="c10">
+        <p class="eyebrow">Capítulo 10</p>
+        <h2>Transcribir en vivo</h2>
+        <p>Para el dictado se crea una sesión con un solo idioma:</p>
+        <div class="codigo">
+          <header><span>Crear la sesión de dictado</span><button type="button">Copiar</button></header>
+          <pre><code>sesion = wasm.tinyasr_session_new(
+  modelo, langPtr, wasm.tinyasr_clock(), 1, 0, errorPtr, 512
+);</code></pre>
+        </div>
+        <p>
+          El <code>1</code> es el ancho del haz de búsqueda. El valor
+          <code>1</code> significa greedy: elige siempre la opción más
+          probable. Es más rápido en el navegador.
+        </p>
+        <p>Cada bloque del micrófono se envía así:</p>
+        <div class="codigo">
+          <header><span>Enviar un bloque de audio</span><button type="button">Copiar</button></header>
+          <pre><code>const json = wasm.tinyasr_session_push(sesion, pcmPtr, muestras.length);</code></pre>
+        </div>
+        <p>La respuesta es un array de eventos:</p>
+        <div class="codigo">
+          <header><span>Ejemplo de evento partial</span><button type="button">Copiar</button></header>
+          <pre><code>[
+  {
+    "type": "partial",
+    "open": [{ "text": "Hola,", "start": 0.08, "end": 0.40 }],
+    "tail": [{ "text": "esta", "start": 0.44, "end": 0.70 }]
+  }
+]</code></pre>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Evento</th><th>Significado</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>partial</code></td><td>Texto provisional; puede cambiar</td></tr>
+            <tr><td><code>commit</code></td><td>Palabras ya definitivas</td></tr>
+            <tr><td><code>replace</code></td><td>Sustituye el texto confirmado</td></tr>
+            <tr><td><code>eou</code></td><td>El motor cree que la frase ha terminado</td></tr>
+          </tbody>
+        </table>
+        <p>
+          Al pulsar <strong>Detener</strong> se llama a
+          <code>tinyasr_session_finish</code> y se cierra el micrófono.
+        </p>
+        <div class="quiz" data-respuesta="b">
+          <h3>Comprueba que lo has entendido</h3>
+          <p>¿Qué indica un evento <code>partial</code>?</p>
+          <button type="button" data-opcion="a">Que el archivo se ha transcrito entero</button>
+          <button type="button" data-opcion="b">Que el texto todavía puede cambiar</button>
+          <button type="button" data-opcion="c">Que el micrófono se ha cerrado</button>
+          <p class="solucion">La página pinta ese texto en gris hasta que llega un <code>commit</code>.</p>
+        </div>
+        <label class="completo"><input type="checkbox" data-capitulo="c10"> He comprendido este capítulo</label>
+        <div class="nav-capitulo">
+          <a href="#c9">Anterior</a>
+          <a href="#c11">Siguiente</a>
+        </div>
+      </article>
+
+      <article class="capitulo" id="c11">
+        <p class="eyebrow">Capítulo 11</p>
+        <h2>Transcribir un archivo</h2>
+        <p>Para un archivo no hace falta el modo streaming. Se usa la API de fichero:</p>
+        <ol>
+          <li><code>tinyasr_file_new</code></li>
+          <li><code>tinyasr_file_push</code> con trozos de 5 segundos</li>
+          <li><code>tinyasr_file_next</code> para recoger las palabras ya listas</li>
+          <li><code>tinyasr_file_finish</code></li>
+          <li><code>tinyasr_file_free</code></li>
+        </ol>
+        <div class="codigo">
+          <header><span>js/tinyasr.js · trozos de 5 segundos</span><button type="button">Copiar</button></header>
+          <pre><code>const trozo = 80000; // 5 segundos a 16 kHz
+for (let i = 0; i &lt; muestras.length; i += trozo) {
+  const parte = muestras.subarray(i, Math.min(i + trozo, muestras.length));
+  conAudio(parte, (p) =&gt; wasm.tinyasr_file_push(archivo, p, parte.length));
+  recoger();
+  await new Promise((resolver) =&gt; setTimeout(resolver, 0));
+}</code></pre>
+        </div>
+        <p>
+          Entre trozo y trozo el código hace <code>await</code> de un
+          <code>setTimeout(0)</code>. Así el navegador puede pintar la
+          barra de progreso y la página no se queda congelada.
+        </p>
+        <p>Puedes probarlo con los audios del repositorio:</p>
+        <ul>
+          <li><code>muestra-es.wav</code></li>
+          <li><code>muestra-fr.mp3</code></li>
+        </ul>
+        <div class="quiz" data-respuesta="a">
+          <h3>Comprueba que lo has entendido</h3>
+          <p>¿Por qué el archivo se envía en trozos y no de una sola vez?</p>
+          <button type="button" data-opcion="a">Para poder actualizar el progreso y no bloquear la interfaz</button>
+          <button type="button" data-opcion="b">Porque <code>fetch</code> solo admite 5 segundos de audio</button>
+          <button type="button" data-opcion="c">Porque el HTML no puede leer archivos largos</button>
+          <p class="solucion">El motor podría recibir más audio, pero la página cede el hilo para seguir respondiendo.</p>
+        </div>
+        <label class="completo"><input type="checkbox" data-capitulo="c11"> He comprendido este capítulo</label>
+        <div class="nav-capitulo">
+          <a href="#c10">Anterior</a>
+          <a href="#c12">Siguiente</a>
+        </div>
+      </article>
+
+      <article class="capitulo" id="c12">
+        <p class="eyebrow">Capítulo 12</p>
+        <h2>Pintar el resultado en el DOM</h2>
+        <p><code>js/app.js</code> no habla con WebAssembly directamente. Solo:</p>
+        <ul>
+          <li>escucha los botones</li>
+          <li>pide audio a <code>AudioCliente</code></li>
+          <li>pide transcripción a <code>TinyASR</code></li>
+          <li>actualiza el estado y el texto</li>
+        </ul>
+        <p>La transcripción distingue dos partes:</p>
+        <ul>
+          <li>texto confirmado, en color normal</li>
+          <li>texto provisional, en gris</li>
+        </ul>
+        <div class="codigo">
+          <header><span>js/app.js · pintar texto seguro</span><button type="button">Copiar</button></header>
+          <pre><code>salida.replaceChildren();
+if (fijo) {
+  salida.append(document.createTextNode(fijo));
+}
+if (parcial) {
+  const span = document.createElement("span");
+  span.className = "parcial";
+  span.textContent = parcial;
+  salida.append(span);
+}</code></pre>
+        </div>
+        <p>
+          Cuando llega un <code>commit</code>, las palabras pasan a la parte
+          confirmada. Cuando llega un <code>partial</code>, se sustituye
+          solo la parte gris.
+        </p>
+        <div class="nota">
+          Se usa <code>textContent</code> y <code>createTextNode</code>
+          para el texto reconocido. Así el contenido del audio no se
+          interpreta como HTML.
+        </div>
+        <div class="quiz" data-respuesta="c">
+          <h3>Comprueba que lo has entendido</h3>
+          <p>¿Por qué no se asigna la transcripción con <code>innerHTML</code>?</p>
+          <button type="button" data-opcion="a">Porque <code>innerHTML</code> no funciona con español</button>
+          <button type="button" data-opcion="b">Porque WebAssembly borra el DOM</button>
+          <button type="button" data-opcion="c">Porque el texto reconocido debe tratarse como texto, no como HTML</button>
+          <p class="solucion">Si alguien dictara etiquetas, <code>innerHTML</code> podría interpretarlas. <code>textContent</code> las muestra tal cual.</p>
+        </div>
+        <label class="completo"><input type="checkbox" data-capitulo="c12"> He comprendido este capítulo</label>
+        <div class="nav-capitulo">
+          <a href="#c11">Anterior</a>
+          <a href="#c13">Siguiente</a>
+        </div>
+      </article>
+
+      <article class="capitulo" id="c13">
+        <p class="eyebrow">Capítulo 13</p>
+        <h2>Cambiar de idioma</h2>
+        <p>
+          TinyASR no adivina el idioma. Hay que pasarle un código:
+          <code>"es"</code>, <code>"fr"</code>, etc.
+        </p>
+        <p>
+          Además, cada pack solo reconoce sus idiomas. Si eliges francés,
+          hay que cargar <code>fr-de.tzf.gz</code> antes de crear la sesión.
+        </p>
+        <div class="codigo">
+          <header><span>js/tinyasr.js · mapa de packs</span><button type="button">Copiar</button></header>
+          <pre><code>const PACKS = {
+  es: { archivo: "models/en-es-it-pt.tzf.gz" },
+  fr: { archivo: "models/fr-de.tzf.gz" },
+};</code></pre>
+        </div>
+        <p>
+          <code>asegurarIdioma()</code> carga el pack si todavía no está
+          en memoria. El selector de la página llama a esa función cada
+          vez que cambias de idioma.
+        </p>
+        <div class="quiz" data-respuesta="b">
+          <h3>Comprueba que lo has entendido</h3>
+          <p>Si eliges francés y el pack <code>fr-de</code> aún no está cargado, ¿qué debe hacer la página?</p>
+          <button type="button" data-opcion="a">Enviar el audio igual: el motor detecta el idioma</button>
+          <button type="button" data-opcion="b">Descargar y cargar <code>fr-de.tzf.gz</code> antes de transcribir</button>
+          <button type="button" data-opcion="c">Pedir el texto a Hugging Face</button>
+          <p class="solucion">El código de idioma y el pack tienen que coincidir. El francés no está en el pack de español.</p>
+        </div>
+        <label class="completo"><input type="checkbox" data-capitulo="c13"> He comprendido este capítulo</label>
+        <div class="nav-capitulo">
+          <a href="#c12">Anterior</a>
+          <a href="#c14">Siguiente</a>
+        </div>
+      </article>
+
+      <article class="capitulo" id="c14">
+        <p class="eyebrow">Capítulo 14</p>
+        <h2>Qué APIs de DWEC aparecen aquí</h2>
+        <p>
+          Esta práctica junta varias APIs del módulo. Conviene nombrarlas
+          y decir qué papel tiene cada una.
+        </p>
+        <table>
+          <thead>
+            <tr><th>API</th><th>Uso en el proyecto</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>DOM y eventos</td><td>Botones, selector, pintado del texto</td></tr>
+            <tr><td><code>fetch</code></td><td>Descarga del <code>.wasm</code> y de los modelos</td></tr>
+            <tr><td><code>DecompressionStream</code></td><td>Descompresión gzip en el cliente</td></tr>
+            <tr><td><code>WebAssembly</code></td><td>Ejecución del motor</td></tr>
+            <tr><td><code>getUserMedia</code></td><td>Acceso al micrófono</td></tr>
+            <tr><td><code>AudioContext</code></td><td>Captura y decodificación de audio</td></tr>
+            <tr><td><code>AudioWorklet</code></td><td>Remuestreo en el hilo de audio</td></tr>
+            <tr><td><code>OfflineAudioContext</code></td><td>Conversión de un archivo a 16 kHz</td></tr>
+            <tr><td>Promesas y <code>async/await</code></td><td>Carga, dictado y transcripción</td></tr>
+            <tr><td><code>localStorage</code></td><td>Este manual guarda el progreso del itinerario</td></tr>
+          </tbody>
+        </table>
+        <div class="quiz" data-respuesta="a">
+          <h3>Comprueba que lo has entendido</h3>
+          <p>¿Qué API convierte un archivo de audio a 16 kHz en esta aplicación?</p>
+          <button type="button" data-opcion="a"><code>OfflineAudioContext</code></button>
+          <button type="button" data-opcion="b"><code>localStorage</code></button>
+          <button type="button" data-opcion="c"><code>DecompressionStream</code></button>
+          <p class="solucion"><code>DecompressionStream</code> descomprime modelos. El remuestreo del archivo lo hace <code>OfflineAudioContext</code>.</p>
+        </div>
+        <label class="completo"><input type="checkbox" data-capitulo="c14"> He comprendido este capítulo</label>
+        <div class="nav-capitulo">
+          <a href="#c13">Anterior</a>
+          <a href="#c15">Siguiente</a>
+        </div>
+      </article>
+
+      <article class="capitulo" id="c15">
+        <p class="eyebrow">Capítulo 15</p>
+        <h2>Práctica y ejercicios</h2>
+        <h3>Comprueba que todo funciona</h3>
+        <ol>
+          <li>Clona el repositorio y entra en la carpeta.</li>
+          <li>Arranca <code>python servidor.py</code>.</li>
+          <li>Abre <code>http://127.0.0.1:8080</code>.</li>
+          <li>Espera a que el estado diga que el modelo está listo.</li>
+          <li>Transcribe <code>muestra-es.wav</code> con idioma Español.</li>
+          <li>Cambia a Francés, espera a que cargue el segundo pack y transcribe <code>muestra-fr.mp3</code>.</li>
+          <li>Prueba el micrófono. El navegador pedirá permiso.</li>
+        </ol>
+        <div class="codigo">
+          <header><span>Clonar y arrancar</span><button type="button">Copiar</button></header>
+          <pre><code>git clone https://github.com/iesataulfoargentasor/dwec-tinyasr-web.git
+cd dwec-tinyasr-web
+python servidor.py</code></pre>
+        </div>
+        <p>Si algo falla, mira primero:</p>
+        <ul>
+          <li>si la página se abrió con <code>file://</code></li>
+          <li>si el servidor está en marcha</li>
+          <li>si el navegador bloqueó el micrófono</li>
+          <li>la consola de DevTools (<code>F12</code>)</li>
+        </ul>
+        <h3>Ejercicios propuestos</h3>
+        <ol>
+          <li>Añade un botón para copiar la transcripción con <code>navigator.clipboard</code>.</li>
+          <li>Guarda las últimas transcripciones en <code>localStorage</code>.</li>
+          <li>Muestra debajo de cada palabra su tiempo de inicio (<code>start</code>).</li>
+          <li>Añade alemán. Ya viene dentro de <code>fr-de.tzf.gz</code>, con el código <code>"de"</code>.</li>
+          <li>Mueve el motor a un <code>Worker</code> para que la interfaz no se bloquee.</li>
+          <li>Descarga otro pack de Hugging Face y añade ese idioma al selector.</li>
+        </ol>
+        <h3>Licencias y origen</h3>
+        <ul>
+          <li>Motor y demo original: <a href="https://github.com/dkaraush/tinyasr">dkaraush/tinyasr</a></li>
+          <li>Modelos: <a href="https://huggingface.co/TelegramMessenger/TinyASR">TelegramMessenger/TinyASR</a></li>
+          <li>TinyASR: Apache 2.0</li>
+          <li>Silero VAD: MIT</li>
+        </ul>
+        <div class="quiz" data-respuesta="b">
+          <h3>Comprueba que lo has entendido</h3>
+          <p>Para añadir alemán, ¿qué código de idioma hay que pasar al motor?</p>
+          <button type="button" data-opcion="a"><code>"al"</code></button>
+          <button type="button" data-opcion="b"><code>"de"</code></button>
+          <button type="button" data-opcion="c"><code>"ge"</code></button>
+          <p class="solucion">El pack <code>fr-de</code> usa los códigos <code>fr</code> y <code>de</code>.</p>
+        </div>
+        <label class="completo"><input type="checkbox" data-capitulo="c15"> He comprendido este capítulo</label>
+        <div class="nav-capitulo">
+          <a href="#c14">Anterior</a>
+          <a href="#inicio">Volver al inicio</a>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <script src="assets/manual.js"></script>
+</body>
+</html>

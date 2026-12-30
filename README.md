@@ -19,9 +19,15 @@ Después abre [http://127.0.0.1:8080](http://127.0.0.1:8080).
 La primera carga descomprime el modelo (~32 MB). Si cambias a francés, se
 carga un segundo pack la primera vez.
 
-## Guía para el alumnado
+## Manual para el alumnado
 
-La explicación paso a paso está en **[GUIA.md](GUIA.md)**:
+El manual publicado está en GitHub Pages:
+
+**https://iesataulfoargentasor.github.io/dwec-tinyasr-web/**
+
+También puedes abrirlo en local: `docs/index.html` a través del servidor.
+
+La versión breve en Markdown está en **[GUIA.md](GUIA.md)**:
 
 1. Estructura del proyecto
 2. Descarga del motor y de los modelos
