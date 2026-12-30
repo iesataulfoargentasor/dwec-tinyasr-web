@@ -3,8 +3,10 @@
 Esta guía explica cómo se ha construido la aplicación de este repositorio.
 Está pensada para el módulo **DWEC (Desarrollo Web en Entorno Cliente)**.
 
-El manual publicado, con itinerario, comprobaciones y ejercicios, está en
+La aplicación publicada está en
 [GitHub Pages](https://iesataulfoargentasor.github.io/dwec-tinyasr-web/).
+El manual, con itinerario, comprobaciones y ejercicios, está en
+[GitHub Pages · manual](https://iesataulfoargentasor.github.io/dwec-tinyasr-web/docs/).
 
 El objetivo no es entrenar un modelo. El objetivo es **integrar un modelo ya entrenado**
 en una página web, usando solo APIs del navegador.
@@ -153,6 +155,10 @@ python servidor.py
 ```
 
 Después abre [http://127.0.0.1:8080](http://127.0.0.1:8080).
+
+También puedes usar la copia publicada en GitHub Pages, que ya sirve
+la aplicación por HTTPS:
+[https://iesataulfoargentasor.github.io/dwec-tinyasr-web/](https://iesataulfoargentasor.github.io/dwec-tinyasr-web/).
 
 El servidor también declara el tipo MIME de `.wasm`. Algunos navegadores
 exigen `application/wasm` para `WebAssembly.instantiateStreaming`.
@@ -394,8 +400,9 @@ const PACKS = {
 
 ## 13. Comprueba que todo funciona
 
-1. Arranca `python servidor.py`.
-2. Abre `http://127.0.0.1:8080`.
+1. Arranca `python servidor.py` o abre la aplicación en GitHub Pages.
+2. Abre `http://127.0.0.1:8080` o
+   [https://iesataulfoargentasor.github.io/dwec-tinyasr-web/](https://iesataulfoargentasor.github.io/dwec-tinyasr-web/).
 3. Espera a que el estado diga que el modelo está listo.
 4. Transcribe `muestra-es.wav` con idioma Español.
 5. Cambia a Francés, espera a que cargue el segundo pack y transcribe `muestra-fr.mp3`.

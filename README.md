@@ -6,7 +6,20 @@ WebAssembly. El audio no se envía a ningún servidor.
 
 IES Ataúlfo Argenta · Desarrollo Web en Entorno Cliente
 
-## Cómo arrancarla
+## Probarla en GitHub Pages
+
+La aplicación está publicada aquí:
+
+**https://iesataulfoargentasor.github.io/dwec-tinyasr-web/**
+
+El manual está en:
+
+**https://iesataulfoargentasor.github.io/dwec-tinyasr-web/docs/**
+
+GitHub Pages usa HTTPS, así que el micrófono puede funcionar sin servidor local.
+La primera carga descomprime el modelo (~32 MB).
+
+## Cómo arrancarla en local
 
 No abras `index.html` con doble clic: `fetch` y el micrófono necesitan un origen HTTP.
 
@@ -15,17 +28,11 @@ python servidor.py
 ```
 
 Después abre [http://127.0.0.1:8080](http://127.0.0.1:8080).
+El manual local queda en [http://127.0.0.1:8080/docs/](http://127.0.0.1:8080/docs/).
 
-La primera carga descomprime el modelo (~32 MB). Si cambias a francés, se
-carga un segundo pack la primera vez.
+Si cambias a francés, se carga un segundo pack la primera vez.
 
 ## Manual para el alumnado
-
-El manual publicado está en GitHub Pages:
-
-**https://iesataulfoargentasor.github.io/dwec-tinyasr-web/**
-
-También puedes abrirlo en local: `docs/index.html` a través del servidor.
 
 La versión breve en Markdown está en **[GUIA.md](GUIA.md)**:
 
@@ -57,6 +64,7 @@ Audios de prueba: `muestra-es.wav` y `muestra-fr.mp3`.
 
 | Archivo | Qué enseña |
 | --- | --- |
+| `docs/` | Manual publicado en GitHub Pages |
 | `GUIA.md` | Construcción paso a paso |
 | `index.html` | Estructura de la página y controles |
 | `css/estilos.css` | Presentación |

@@ -16,6 +16,7 @@
       <a class="marca" href="#inicio">TinyASR · Manual DWEC</a>
       <span class="centro">IES Ataúlfo Argenta</span>
       <nav>
+        <a href="../">Probar la app</a>
         <a href="https://github.com/iesataulfoargentasor/dwec-tinyasr-web">Repositorio</a>
         <a href="https://github.com/iesataulfoargentasor/dwec-tinyasr-web/blob/main/GUIA.md">Guía breve</a>
       </nav>
@@ -34,6 +35,7 @@
       <progress id="barra-progreso" max="15" value="0"></progress>
       <small id="estado-progreso">0 de 15 capítulos marcados</small>
       <nav>
+        <a href="../"><span>▶</span> Probar la aplicación</a>
         <a href="#inicio"><span>0</span> Para qué sirve este manual</a>
         <a href="#c1"><span>1</span> Dónde se ejecuta el modelo</a>
         <a href="#c2"><span>2</span> Las piezas del proyecto</a>
@@ -70,6 +72,7 @@
         </p>
         <div class="botones">
           <a class="btn principal" href="#c1">Empezar el itinerario</a>
+          <a class="btn" href="../">Probar la aplicación</a>
           <a class="btn" href="https://github.com/iesataulfoargentasor/dwec-tinyasr-web">Ver el código</a>
         </div>
       </article>
@@ -283,6 +286,13 @@
           <pre><code>python servidor.py</code></pre>
         </div>
         <p>Después abre <code>http://127.0.0.1:8080</code>.</p>
+        <p>
+          También puedes abrir la aplicación publicada en GitHub Pages:
+          <a href="../">https://iesataulfoargentasor.github.io/dwec-tinyasr-web/</a>.
+          Pages usa HTTPS, así que el micrófono puede funcionar sin el
+          servidor Python. El servidor local sigue siendo útil para estudiar
+          el proyecto en tu equipo.
+        </p>
         <div class="codigo">
           <header><span>servidor.py · tipo MIME de WebAssembly</span><button type="button">Copiar</button></header>
           <pre><code>extensions_map = {
@@ -784,9 +794,9 @@ if (parcial) {
         <h2>Práctica y ejercicios</h2>
         <h3>Comprueba que todo funciona</h3>
         <ol>
-          <li>Clona el repositorio y entra en la carpeta.</li>
-          <li>Arranca <code>python servidor.py</code>.</li>
-          <li>Abre <code>http://127.0.0.1:8080</code>.</li>
+          <li>Abre la <a href="../">aplicación publicada</a> o clona el repositorio.</li>
+          <li>Si trabajas en local, arranca <code>python servidor.py</code>.</li>
+          <li>Abre <code>http://127.0.0.1:8080</code> o la copia de GitHub Pages.</li>
           <li>Espera a que el estado diga que el modelo está listo.</li>
           <li>Transcribe <code>muestra-es.wav</code> con idioma Español.</li>
           <li>Cambia a Francés, espera a que cargue el segundo pack y transcribe <code>muestra-fr.mp3</code>.</li>
