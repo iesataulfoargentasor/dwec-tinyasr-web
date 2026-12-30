@@ -37,12 +37,12 @@
       <nav>
         <a href="../"><span>▶</span> Probar la aplicación</a>
         <a href="#inicio"><span>0</span> Para qué sirve este manual</a>
-        <a href="#c1"><span>1</span> Dónde se ejecuta el modelo</a>
-        <a href="#c2"><span>2</span> Las piezas del proyecto</a>
+        <a href="#c1"><span>1</span> Cómo funciona la aplicación</a>
+        <a href="#c2"><span>2</span> Cómo se trabaja con el modelo</a>
         <a href="#c3"><span>3</span> Estructura de carpetas</a>
         <a href="#c4"><span>4</span> La página HTML</a>
         <a href="#c5"><span>5</span> El servidor local</a>
-        <a href="#c6"><span>6</span> Cargar WebAssembly</a>
+        <a href="#c6"><span>6</span> Qué es WebAssembly</a>
         <a href="#c7"><span>7</span> Memoria entre JS y WASM</a>
         <a href="#c8"><span>8</span> Descargar y descomprimir</a>
         <a href="#c9"><span>9</span> Audio a 16 kHz</a>
@@ -66,8 +66,9 @@
           ya entrenado usando APIs del cliente.
         </p>
         <p>
-          No vas a entrenar una red neuronal. Vas a cargar un motor compilado
-          a WebAssembly, preparar el audio y pintar el texto en el DOM.
+          Vas a estudiar tres ideas juntas: cómo funciona la página,
+          cómo se trabaja con un modelo ya entrenado y por qué ese modelo
+          se ejecuta con WebAssembly dentro del navegador.
           El audio no sale del equipo.
         </p>
         <div class="botones">
@@ -79,13 +80,30 @@
 
       <article class="capitulo" id="c1">
         <p class="eyebrow">Capítulo 1</p>
-        <h2>Dónde se ejecuta el modelo</h2>
+        <h2>Cómo funciona la aplicación</h2>
         <p>
-          En muchas aplicaciones web el micrófono se envía a un servidor,
-          el servidor llama a un modelo y la página recibe el texto.
-          Aquí el recorrido es más corto: el modelo llega al navegador
-          y se queda allí.
+          Esta página hace dos trabajos distintos. Primero se prepara.
+          Después transcribe. Conviene separarlos para entender el programa.
         </p>
+        <div class="fases">
+          <article>
+            <h3>Fase 1 · Arranque</h3>
+            <p>
+              El navegador descarga el motor, el detector de voz y el
+              modelo del idioma. Eso ocurre una vez. Mientras tanto los
+              botones siguen desactivados.
+            </p>
+          </article>
+          <article>
+            <h3>Fase 2 · Uso</h3>
+            <p>
+              Cuando el modelo ya está en memoria, el audio se queda en
+              el equipo. La página lo convierte, se lo pasa al motor y
+              pinta el texto que vuelve.
+            </p>
+          </article>
+        </div>
+        <p>Durante el uso, el recorrido de cada audio es siempre el mismo:</p>
         <div class="flujo" aria-label="Flujo de la aplicación">
           <div><b>1. Audio</b><small>Micrófono o archivo</small></div>
           <div><b>2. 16 kHz</b><small>Mono, float</small></div>
@@ -93,12 +111,23 @@
           <div><b>4. JSON</b><small>Palabras y tiempos</small></div>
           <div><b>5. DOM</b><small>Texto en la página</small></div>
         </div>
+        <h3>Qué archivo hace cada paso</h3>
+        <table>
+          <thead>
+            <tr><th>Paso</th><th>Archivo</th><th>Qué ocurre</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Mostrar controles</td><td><code>index.html</code> y <code>app.js</code></td><td>La persona elige idioma, graba o abre un archivo</td></tr>
+            <tr><td>Preparar el audio</td><td><code>audio.js</code></td><td>El sonido se convierte a 16 000 muestras por segundo</td></tr>
+            <tr><td>Hablar con el motor</td><td><code>tinyasr.js</code></td><td>JavaScript carga WebAssembly y le entrega bytes</td></tr>
+            <tr><td>Reconocer la voz</td><td><code>tinyasr.wasm</code> + modelo</td><td>El motor calcula las palabras</td></tr>
+            <tr><td>Pintar el resultado</td><td><code>app.js</code></td><td>El JSON se convierte en texto visible</td></tr>
+          </tbody>
+        </table>
         <p>
           TinyASR es un reconocedor de voz pensado para ejecutarse en el
-          dispositivo. En esta práctica usamos su motor compilado a
-          WebAssembly y unos modelos cuantizados. El navegador descarga
-          esos archivos una vez. Después, cada bloque de audio se procesa
-          en local.
+          dispositivo. El navegador descarga el motor y los pesos al
+          arrancar. Después, cada bloque de audio se procesa en local.
         </p>
         <div class="nota">
           <strong>Idea clave.</strong>
@@ -106,6 +135,10 @@
           los pesos, preparar los datos como el modelo espera y leer su
           respuesta. El resto de la página sigue siendo HTML, CSS y JavaScript.
         </div>
+        <p>
+          El servidor Python o GitHub Pages solo entregan esos archivos.
+          Cuando pulsas Grabar, el audio ya no viaja a ningún servidor.
+        </p>
         <div class="quiz" data-respuesta="b">
           <h3>Comprueba que lo has entendido</h3>
           <p>Cuando hablas al micrófono, ¿dónde se calcula la transcripción?</p>
@@ -123,7 +156,27 @@
 
       <article class="capitulo" id="c2">
         <p class="eyebrow">Capítulo 2</p>
-        <h2>Las piezas del proyecto</h2>
+        <h2>Cómo se trabaja con el modelo</h2>
+        <p>
+          Un modelo de reconocimiento de voz tiene dos partes que conviene
+          no mezclar:
+        </p>
+        <ul>
+          <li>
+            <strong>El motor</strong> es el programa que sabe calcular.
+            Aquí es <code>tinyasr.wasm</code>.
+          </li>
+          <li>
+            <strong>Los pesos</strong> son los números aprendidos durante
+            el entrenamiento. Aquí son los archivos <code>.tzf.gz</code>.
+          </li>
+        </ul>
+        <p>
+          El motor, solo, no reconoce español ni francés. Necesita los
+          pesos del idioma. Trabajar con el modelo en esta aplicación
+          significa: descargar esos pesos, cargarlos en el motor, enviarle
+          audio y leer las palabras que devuelve.
+        </p>
         <p>TinyASR no es un único archivo. En el cliente intervienen cuatro tipos de pieza:</p>
         <table>
           <thead>
@@ -146,6 +199,26 @@
           El francés no está en el mismo pack que el español. Por eso el
           repositorio incluye dos archivos <code>.tzf.gz</code>.
         </p>
+        <h3>El ciclo de trabajo con el modelo</h3>
+        <ol>
+          <li>Descargar el pack del idioma con <code>fetch()</code>.</li>
+          <li>Descomprimirlo en memoria.</li>
+          <li>Cargarlo en el motor con <code>tinyasr_load</code>.</li>
+          <li>Indicar el idioma: <code>"es"</code>, <code>"fr"</code>, etc.</li>
+          <li>Enviar audio mono a 16 kHz, en valores entre -1 y 1.</li>
+          <li>Leer la respuesta: un JSON con palabras y tiempos.</li>
+        </ol>
+        <p>
+          El modelo no adivina el idioma y no lee un WAV por su cuenta.
+          Espera datos ya preparados. Por eso la página tiene un archivo
+          de audio y otro de puente con el motor.
+        </p>
+        <p>
+          Hay dos formas de usarlo. En el dictado se abre una sesión y se
+          van enviando bloques cortos del micrófono. En un archivo se
+          envía el audio completo por trozos. En ambos casos el modelo
+          ya tiene que estar cargado.
+        </p>
         <table>
           <thead>
             <tr><th>Idioma</th><th>Pack</th></tr>
@@ -155,13 +228,13 @@
             <tr><td>Francés</td><td><code>fr-de.tzf.gz</code></td></tr>
           </tbody>
         </table>
-        <div class="quiz" data-respuesta="c">
+        <div class="quiz" data-respuesta="b">
           <h3>Comprueba que lo has entendido</h3>
-          <p>¿Qué archivo ejecuta el reconocimiento dentro del navegador?</p>
-          <button type="button" data-opcion="a"><code>index.html</code></button>
-          <button type="button" data-opcion="b"><code>servidor.py</code></button>
-          <button type="button" data-opcion="c"><code>vendor/tinyasr.wasm</code></button>
-          <p class="solucion">El HTML muestra la interfaz. El motor de inferencia es el módulo WebAssembly.</p>
+          <p>¿Qué necesita el motor para reconocer español?</p>
+          <button type="button" data-opcion="a">Solo el archivo <code>index.html</code></button>
+          <button type="button" data-opcion="b">Los pesos del pack <code>en-es-it-pt.tzf.gz</code></button>
+          <button type="button" data-opcion="c">Una petición a Hugging Face en cada frase</button>
+          <p class="solucion">El motor calcula. Los pesos del pack le permiten reconocer esos idiomas. Tras la primera carga, el audio se procesa en local.</p>
         </div>
         <label class="completo"><input type="checkbox" data-capitulo="c2"> He comprendido este capítulo</label>
         <div class="nav-capitulo">
@@ -326,7 +399,56 @@
 
       <article class="capitulo" id="c6">
         <p class="eyebrow">Capítulo 6</p>
-        <h2>Cargar WebAssembly</h2>
+        <h2>Qué es WebAssembly</h2>
+        <p>
+          WebAssembly, o WASM, es un formato de código que el navegador
+          puede ejecutar. No es JavaScript. Es un binario compacto,
+          pensado para cálculo rápido.
+        </p>
+        <p>
+          TinyASR está escrito en Rust. Ese código se compiló a
+          <code>tinyasr.wasm</code>. El navegador descarga ese archivo y
+          lo ejecuta en un entorno aislado, dentro de la propia pestaña.
+        </p>
+        <div class="capas" aria-label="Capas de la aplicación">
+          <div><b>1. Página</b><small>HTML, CSS y JavaScript: botones, audio y texto</small></div>
+          <div><b>2. Puente</b><small><code>tinyasr.js</code> traduce entre JavaScript y el motor</small></div>
+          <div><b>3. Memoria lineal</b><small>Un bloque de bytes compartido: <code>wasm.memory</code></small></div>
+          <div><b>4. Motor WASM</b><small><code>tinyasr.wasm</code> ejecuta el reconocimiento</small></div>
+          <div><b>5. Pesos</b><small>El modelo del idioma, ya cargado en memoria</small></div>
+        </div>
+        <h3>Por qué no se hace todo en JavaScript</h3>
+        <p>
+          JavaScript es excelente para la interfaz, la red y los eventos.
+          El reconocimiento de voz hace muchas operaciones numéricas por
+          segundo. WebAssembly está pensado para ese tipo de cálculo.
+          En esta aplicación cada lenguaje hace su parte:
+        </p>
+        <table>
+          <thead>
+            <tr><th>Pieza</th><th>Responsabilidad</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>JavaScript</td><td>Descargar archivos, pedir el micrófono, pintar el DOM</td></tr>
+            <tr><td>WebAssembly</td><td>Ejecutar el motor de TinyASR</td></tr>
+            <tr><td>Modelo</td><td>Aportar los pesos del idioma</td></tr>
+          </tbody>
+        </table>
+        <h3>El módulo vive aislado</h3>
+        <p>
+          Un módulo WASM no puede tocar el DOM, ni llamar a
+          <code>fetch</code>, ni pedir el micrófono. Solo puede:
+        </p>
+        <ul>
+          <li>usar su propia memoria lineal</li>
+          <li>ejecutar las funciones que exporta</li>
+          <li>llamar a funciones que JavaScript le haya prestado al arrancar</li>
+        </ul>
+        <p>
+          Por eso JavaScript sigue siendo imprescindible. WASM calcula.
+          JavaScript conecta ese cálculo con la página.
+        </p>
+        <h3>Cómo se carga el motor</h3>
         <p>
           <code>js/tinyasr.js</code> es el puente entre JavaScript y el motor.
           Primero se instancia el módulo:
@@ -344,11 +466,17 @@
 const wasm = instance.exports;</code></pre>
         </div>
         <p>
-          El motor pide una función <code>now</code> porque necesita un reloj.
-          En el navegador ese reloj es <code>performance.now()</code>,
-          convertido a segundos.
+          <code>instantiateStreaming</code> descarga el <code>.wasm</code>
+          y lo compila a la vez. El objeto <code>env</code> es la lista
+          de funciones que el módulo importa. Aquí solo pide un reloj:
+          <code>now</code>. En el navegador ese reloj es
+          <code>performance.now()</code>, convertido a segundos.
         </p>
-        <p>A partir de aquí, JavaScript llama a funciones exportadas por el motor:</p>
+        <p>
+          Cuando la instancia está lista, <code>instance.exports</code>
+          contiene lo que el motor ofrece a JavaScript: su memoria y
+          sus funciones. A partir de aquí, JavaScript llama a:
+        </p>
         <ul>
           <li><code>tinyasr_alloc</code> / <code>tinyasr_dealloc</code></li>
           <li><code>tinyasr_load</code></li>
@@ -356,12 +484,21 @@ const wasm = instance.exports;</code></pre>
           <li><code>tinyasr_file_new</code> / <code>tinyasr_file_push</code> / <code>tinyasr_file_next</code></li>
         </ul>
         <div class="nota">
-          WebAssembly no sustituye a JavaScript. JavaScript sigue
-          encargándose de la red, el audio y el DOM. El módulo WASM hace
-          el cálculo intensivo del reconocimiento.
+          <strong>Idea clave.</strong>
+          WebAssembly es el motor. JavaScript es el conductor.
+          El modelo son los datos que el motor necesita para reconocer
+          un idioma. Las tres piezas viajan al navegador y se quedan allí.
         </div>
         <div class="quiz" data-respuesta="c">
           <h3>Comprueba que lo has entendido</h3>
+          <p>¿Qué puede hacer un módulo WebAssembly en esta aplicación?</p>
+          <button type="button" data-opcion="a">Pintar el texto en el DOM</button>
+          <button type="button" data-opcion="b">Pedir permiso para usar el micrófono</button>
+          <button type="button" data-opcion="c">Ejecutar el reconocimiento y devolver un resultado en memoria</button>
+          <p class="solucion">WASM calcula. JavaScript se encarga del DOM, del micrófono y de leer esa memoria.</p>
+        </div>
+        <div class="quiz" data-respuesta="c">
+          <h3>Otra comprobación</h3>
           <p>¿Para qué se pasa la función <code>now</code> al instanciar el módulo?</p>
           <button type="button" data-opcion="a">Para mostrar la hora en la página</button>
           <button type="button" data-opcion="b">Para medir el tiempo de descarga del modelo</button>
@@ -379,8 +516,16 @@ const wasm = instance.exports;</code></pre>
         <p class="eyebrow">Capítulo 7</p>
         <h2>Pasar datos entre JavaScript y WebAssembly</h2>
         <p>
-          El motor está escrito en Rust y exporta una API de C. No entiende
-          arrays ni textos de JavaScript. Solo ve números: punteros y tamaños.
+          La memoria de WebAssembly es un único bloque de bytes, llamado
+          memoria lineal. JavaScript la ve como <code>wasm.memory.buffer</code>.
+          Un puntero es solo una posición dentro de ese bloque: el byte
+          número 1024, por ejemplo.
+        </p>
+        <p>
+          El motor está escrito en Rust y exporta una API de C. Trabaja
+          con números: punteros y tamaños. Un <code>Float32Array</code> de
+          JavaScript vive en otra memoria, la de la página. Hay que copiar
+          los datos de un lado al otro.
         </p>
         <p>Para enviarle bytes hay que:</p>
         <ol>
@@ -440,6 +585,12 @@ const wasm = instance.exports;</code></pre>
       <article class="capitulo" id="c8">
         <p class="eyebrow">Capítulo 8</p>
         <h2>Descargar y descomprimir los modelos</h2>
+        <p>
+          Cargar el motor WASM todavía no permite transcribir. Falta
+          meter los pesos en ese motor. Esta es la parte de “trabajar
+          con el modelo”: traer el pack, descomprimirlo y entregárselo
+          a <code>tinyasr_load</code>.
+        </p>
         <p>Los modelos se piden con <code>fetch()</code>:</p>
         <div class="codigo">
           <header><span>Descarga del pack</span><button type="button">Copiar</button></header>
@@ -765,7 +916,7 @@ if (parcial) {
             <tr><td>DOM y eventos</td><td>Botones, selector, pintado del texto</td></tr>
             <tr><td><code>fetch</code></td><td>Descarga del <code>.wasm</code> y de los modelos</td></tr>
             <tr><td><code>DecompressionStream</code></td><td>Descompresión gzip en el cliente</td></tr>
-            <tr><td><code>WebAssembly</code></td><td>Ejecución del motor</td></tr>
+            <tr><td><code>WebAssembly</code></td><td>Carga y ejecución del motor TinyASR dentro del navegador</td></tr>
             <tr><td><code>getUserMedia</code></td><td>Acceso al micrófono</td></tr>
             <tr><td><code>AudioContext</code></td><td>Captura y decodificación de audio</td></tr>
             <tr><td><code>AudioWorklet</code></td><td>Remuestreo en el hilo de audio</td></tr>

@@ -22,6 +22,10 @@ Al terminar tendrás una página que:
 
 ## 0. Qué piezas intervienen
 
+La aplicación tiene dos fases. En el arranque descarga el motor y el modelo.
+En el uso, el audio se queda en el navegador: se convierte a 16 kHz, se
+entrega al motor y el texto vuelve como JSON.
+
 TinyASR no es un único archivo. En el cliente usamos cuatro tipos de pieza:
 
 | Pieza | Archivo | Para qué sirve |
@@ -166,6 +170,13 @@ exigen `application/wasm` para `WebAssembly.instantiateStreaming`.
 ---
 
 ## 5. Carga el motor WebAssembly
+
+WebAssembly es un formato de código que el navegador puede ejecutar.
+No es JavaScript: es un binario compacto, pensado para cálculo rápido.
+TinyASR está escrito en Rust y se compiló a `tinyasr.wasm`.
+
+El módulo WASM vive aislado. No puede tocar el DOM, ni llamar a `fetch`,
+ni pedir el micrófono. JavaScript hace esas tareas y le pasa los datos.
 
 El archivo `js/tinyasr.js` es el puente entre JavaScript y el motor.
 

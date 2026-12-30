@@ -266,6 +266,42 @@ p, li { color: var(--cuerpo); }
 .flujo b { display: block; color: var(--acento-oscuro); }
 .flujo small { color: var(--suave); }
 
+.capas {
+  display: grid;
+  gap: 8px;
+  margin: 22px 0;
+}
+
+.capas div {
+  background: var(--papel);
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  padding: 12px 16px;
+}
+
+.capas b { display: block; color: var(--acento-oscuro); }
+.capas small { color: var(--suave); }
+
+.fases {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 22px 0;
+}
+
+.fases article {
+  background: var(--papel);
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+
+.fases h3 { margin-top: 0; }
+
+@media (max-width: 900px) {
+  .fases { grid-template-columns: 1fr; }
+}
+
 .nota, .aviso {
   margin: 18px 0;
   padding: 14px 16px;
