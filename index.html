@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TinyASR · dictado en el navegador</title>
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+  <main>
+    <header>
+      <p class="modulo">DWEC · Desarrollo Web en Entorno Cliente</p>
+      <h1>Dictado con TinyASR</h1>
+      <p class="intro">
+        Ejemplo de integración de un modelo de IA en una página web.
+        El reconocimiento se ejecuta en el navegador con WebAssembly:
+        el audio no se envía a ningún servidor.
+      </p>
+    </header>
+
+    <section class="panel" aria-labelledby="controles-titulo">
+      <h2 id="controles-titulo">Controles</h2>
+
+      <div class="fila">
+        <label for="idioma">Idioma</label>
+        <select id="idioma" disabled>
+          <option value="es" selected>Español</option>
+          <option value="en">Inglés</option>
+          <option value="it">Italiano</option>
+          <option value="pt">Portugués</option>
+          <option value="fr">Francés</option>
+        </select>
+      </div>
+
+      <div class="fila botones">
+        <button id="btn-grabar" type="button" disabled>Grabar</button>
+        <label class="archivo" for="archivo">
+          Transcribir un archivo
+          <input id="archivo" type="file" accept="audio/*,video/*" disabled>
+        </label>
+        <button id="btn-limpiar" type="button" disabled>Limpiar</button>
+      </div>
+
+      <p id="estado" class="estado" role="status">Cargando el motor WebAssembly…</p>
+      <progress id="progreso" max="100" value="0" hidden></progress>
+    </section>
+
+    <section class="panel" aria-labelledby="salida-titulo">
+      <h2 id="salida-titulo">Transcripción</h2>
+      <div id="salida" class="salida" aria-live="polite">
+        <p class="vacio">Pulsa Grabar o elige un archivo de audio.</p>
+      </div>
+    </section>
+
+    <section class="panel notas">
+      <h2>Qué APIs del cliente se usan</h2>
+      <ol>
+        <li><code>fetch</code> descarga el <code>.wasm</code> y los modelos.</li>
+        <li><code>DecompressionStream</code> descomprime los <code>.gz</code>.</li>
+        <li><code>WebAssembly.instantiate</code> carga el motor de TinyASR.</li>
+        <li><code>getUserMedia</code> pide el micrófono.</li>
+        <li><code>AudioWorklet</code> trocea el audio y lo pasa a 16 kHz.</li>
+        <li>El motor devuelve JSON con palabras y tiempos; el DOM las pinta.</li>
+      </ol>
+    </section>
+  </main>
+
+  <script src="js/tinyasr.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
